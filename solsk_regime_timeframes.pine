@@ -1,0 +1,369 @@
+//@version=6
+indicator("Solsk - Regime Timeframes", shorttitle="Solsk - Regime Timeframes", overlay=true, max_labels_count=500)
+
+// ==========================================
+// 1. DASHBOARD SETTINGS
+// ==========================================
+grpDash = "1. Dashboard Settings"
+showPanel = input.bool(true, "Show MTF Live Matrix", group=grpDash, display=display.none)
+panelPos = input.string("Top Right", "Panel Position", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group=grpDash, display=display.none)
+panelSizeStr = input.string("Tiny", "Panel Size", options=["Tiny", "Small", "Normal", "Large"], group=grpDash, display=display.none)
+bullStrongLevel = input.int(60, "Bull/Bear Minimum Strength (%)", minval=1, maxval=100, group=grpDash, display=display.none)
+alignThreshold = input.float(67.0, "Overall Alignment Threshold (%)", minval=1.0, maxval=100.0, group=grpDash, display=display.none)
+
+// ==========================================
+// 2. TIMEFRAMES & MTF INCLUSION CHECKBOXES
+// ==========================================
+grpTF = "2. Timeframes (Full 9-Row Suite)"
+inc1 = input.bool(true, "Include", inline="tf1", group=grpTF, display=display.none)
+tf1  = input.timeframe("M",   "TF 1 (Monthly)", inline="tf1", group=grpTF, display=display.none)
+inc2 = input.bool(true, "Include", inline="tf2", group=grpTF, display=display.none)
+tf2  = input.timeframe("W",   "TF 2 (Weekly)",  inline="tf2", group=grpTF, display=display.none)
+inc3 = input.bool(true, "Include", inline="tf3", group=grpTF, display=display.none)
+tf3  = input.timeframe("D",   "TF 3 (Daily)",   inline="tf3", group=grpTF, display=display.none)
+inc4 = input.bool(true, "Include", inline="tf4", group=grpTF, display=display.none)
+tf4  = input.timeframe("240", "TF 4 (H4)",      inline="tf4", group=grpTF, display=display.none)
+inc5 = input.bool(true, "Include", inline="tf5", group=grpTF, display=display.none)
+tf5  = input.timeframe("60",  "TF 5 (H1)",      inline="tf5", group=grpTF, display=display.none)
+inc6 = input.bool(true, "Include", inline="tf6", group=grpTF, display=display.none)
+tf6  = input.timeframe("30",  "TF 6 (M30)",     inline="tf6", group=grpTF, display=display.none)
+inc7 = input.bool(true, "Include", inline="tf7", group=grpTF, display=display.none)
+tf7  = input.timeframe("15",  "TF 7 (M15)",     inline="tf7", group=grpTF, display=display.none)
+inc8 = input.bool(true, "Include", inline="tf8", group=grpTF, display=display.none)
+tf8  = input.timeframe("5",   "TF 8 (M5)",      inline="tf8", group=grpTF, display=display.none)
+inc9 = input.bool(true, "Include", inline="tf9", group=grpTF, display=display.none)
+tf9  = input.timeframe("1",   "TF 9 (M1)",      inline="tf9", group=grpTF, display=display.none)
+
+// ==========================================
+// 3. EMA SETTINGS (Universal vs Per-Timeframe)
+// ==========================================
+grpEmaMode = "3. EMA Mode & Universal Settings"
+emaMode = input.string("Universal", "EMA Mode", options=["Universal", "Per-Timeframe"], group=grpEmaMode, display=display.none)
+uEmaFast = input.int(20, "Universal EMA Fast", minval=1, group=grpEmaMode, display=display.none)
+uEmaSlow = input.int(50, "Universal EMA Slow", minval=1, group=grpEmaMode, display=display.none)
+
+grpEmaPTF = "3b. Per-Timeframe EMA Settings (Ignored if Universal)"
+eFast1 = input.int(20, "TF1 (M) EMA Fast",   minval=1, inline="e1", group=grpEmaPTF, display=display.none)
+eSlow1 = input.int(50, "Slow",               minval=1, inline="e1", group=grpEmaPTF, display=display.none)
+eFast2 = input.int(20, "TF2 (W) EMA Fast",   minval=1, inline="e2", group=grpEmaPTF, display=display.none)
+eSlow2 = input.int(50, "Slow",               minval=1, inline="e2", group=grpEmaPTF, display=display.none)
+eFast3 = input.int(20, "TF3 (D) EMA Fast",   minval=1, inline="e3", group=grpEmaPTF, display=display.none)
+eSlow3 = input.int(50, "Slow",               minval=1, inline="e3", group=grpEmaPTF, display=display.none)
+eFast4 = input.int(20, "TF4 (H4) EMA Fast",  minval=1, inline="e4", group=grpEmaPTF, display=display.none)
+eSlow4 = input.int(50, "Slow",               minval=1, inline="e4", group=grpEmaPTF, display=display.none)
+eFast5 = input.int(20, "TF5 (H1) EMA Fast",  minval=1, inline="e5", group=grpEmaPTF, display=display.none)
+eSlow5 = input.int(50, "Slow",               minval=1, inline="e5", group=grpEmaPTF, display=display.none)
+eFast6 = input.int(20, "TF6 (M30) EMA Fast", minval=1, inline="e6", group=grpEmaPTF, display=display.none)
+eSlow6 = input.int(50, "Slow",               minval=1, inline="e6", group=grpEmaPTF, display=display.none)
+eFast7 = input.int(20, "TF7 (M15) EMA Fast", minval=1, inline="e7", group=grpEmaPTF, display=display.none)
+eSlow7 = input.int(50, "Slow",               minval=1, inline="e7", group=grpEmaPTF, display=display.none)
+eFast8 = input.int(20, "TF8 (M5) EMA Fast",  minval=1, inline="e8", group=grpEmaPTF, display=display.none)
+eSlow8 = input.int(50, "Slow",               minval=1, inline="e8", group=grpEmaPTF, display=display.none)
+eFast9 = input.int(20, "TF9 (M1) EMA Fast",  minval=1, inline="e9", group=grpEmaPTF, display=display.none)
+eSlow9 = input.int(50, "Slow",               minval=1, inline="e9", group=grpEmaPTF, display=display.none)
+
+// ==========================================
+// 4. RSI SETTINGS (Universal vs Per-Timeframe)
+// ==========================================
+grpRsiMode = "4. RSI Mode & Universal Settings"
+rsiMode = input.string("Universal", "RSI Mode", options=["Universal", "Per-Timeframe"], group=grpRsiMode, display=display.none)
+uRsiLen = input.int(14, "Universal RSI Length", minval=1, group=grpRsiMode, display=display.none)
+
+grpRsiPTF = "4b. Per-Timeframe RSI Settings (Ignored if Universal)"
+rsi1 = input.int(14, "TF1 (M) RSI",   minval=1, group=grpRsiPTF, display=display.none)
+rsi2 = input.int(14, "TF2 (W) RSI",   minval=1, group=grpRsiPTF, display=display.none)
+rsi3 = input.int(14, "TF3 (D) RSI",   minval=1, group=grpRsiPTF, display=display.none)
+rsi4 = input.int(14, "TF4 (H4) RSI",  minval=1, group=grpRsiPTF, display=display.none)
+rsi5 = input.int(14, "TF5 (H1) RSI",  minval=1, group=grpRsiPTF, display=display.none)
+rsi6 = input.int(14, "TF6 (M30) RSI", minval=1, group=grpRsiPTF, display=display.none)
+rsi7 = input.int(14, "TF7 (M15) RSI", minval=1, group=grpRsiPTF, display=display.none)
+rsi8 = input.int(14, "TF8 (M5) RSI",  minval=1, group=grpRsiPTF, display=display.none)
+rsi9 = input.int(14, "TF9 (M1) RSI",  minval=1, group=grpRsiPTF, display=display.none)
+
+// ==========================================
+// 5. WEIGHTING SETTINGS
+// ==========================================
+grpW = "5. Weighting Settings"
+weightMode = input.string("HTF Weighted", "Weighting Mode", options=["HTF Weighted", "Equal Weight"], group=grpW, display=display.none)
+w1_in = input.float(5.0, "Weight TF1 (M)",   minval=0.0, group=grpW, display=display.none)
+w2_in = input.float(4.0, "Weight TF2 (W)",   minval=0.0, group=grpW, display=display.none)
+w3_in = input.float(4.0, "Weight TF3 (D)",   minval=0.0, group=grpW, display=display.none)
+w4_in = input.float(3.0, "Weight TF4 (H4)",  minval=0.0, group=grpW, display=display.none)
+w5_in = input.float(2.0, "Weight TF5 (H1)",  minval=0.0, group=grpW, display=display.none)
+w6_in = input.float(2.0, "Weight TF6 (M30)", minval=0.0, group=grpW, display=display.none)
+w7_in = input.float(1.0, "Weight TF7 (M15)", minval=0.0, group=grpW, display=display.none)
+w8_in = input.float(1.0, "Weight TF8 (M5)",  minval=0.0, group=grpW, display=display.none)
+w9_in = input.float(1.0, "Weight TF9 (M1)",  minval=0.0, group=grpW, display=display.none)
+
+// ==========================================
+// 6. BACKGROUND REGIME SHADING (Default: OFF)
+// ==========================================
+grpBG = "6. Background Regime Shading"
+showBG = input.bool(false, "Show Background Regime", group=grpBG, display=display.none)
+bgSource = input.string("Current Chart TF", "Background Source", options=["Current Chart TF", "Overall MTF", "Selected Timeframe"], group=grpBG, display=display.none)
+bgSelectedTF = input.string("TF7 (M15)", "Selected Timeframe (if chosen above)", options=["TF1 (M)", "TF2 (W)", "TF3 (D)", "TF4 (H4)", "TF5 (H1)", "TF6 (M30)", "TF7 (M15)", "TF8 (M5)", "TF9 (M1)"], group=grpBG, display=display.none)
+bgBullCol = input.color(color.new(color.green, 88), "Bullish BG Color", group=grpBG, display=display.none)
+bgBearCol = input.color(color.new(color.red, 88),   "Bearish BG Color", group=grpBG, display=display.none)
+bgSideCol = input.color(color.new(color.yellow, 88),"Consolidation BG Color", group=grpBG, display=display.none)
+
+// Resolve active parameters based on Universal vs Per-Timeframe dropdowns
+isUnivEma = emaMode == "Universal"
+isUnivRsi = rsiMode == "Universal"
+
+af1 = isUnivEma ? uEmaFast : eFast1
+as1 = isUnivEma ? uEmaSlow : eSlow1
+af2 = isUnivEma ? uEmaFast : eFast2
+as2 = isUnivEma ? uEmaSlow : eSlow2
+af3 = isUnivEma ? uEmaFast : eFast3
+as3 = isUnivEma ? uEmaSlow : eSlow3
+af4 = isUnivEma ? uEmaFast : eFast4
+as4 = isUnivEma ? uEmaSlow : eSlow4
+af5 = isUnivEma ? uEmaFast : eFast5
+as5 = isUnivEma ? uEmaSlow : eSlow5
+af6 = isUnivEma ? uEmaFast : eFast6
+as6 = isUnivEma ? uEmaSlow : eSlow6
+af7 = isUnivEma ? uEmaFast : eFast7
+as7 = isUnivEma ? uEmaSlow : eSlow7
+af8 = isUnivEma ? uEmaFast : eFast8
+as8 = isUnivEma ? uEmaSlow : eSlow8
+af9 = isUnivEma ? uEmaFast : eFast9
+as9 = isUnivEma ? uEmaSlow : eSlow9
+
+ar1_len = isUnivRsi ? uRsiLen : rsi1
+ar2_len = isUnivRsi ? uRsiLen : rsi2
+ar3_len = isUnivRsi ? uRsiLen : rsi3
+ar4_len = isUnivRsi ? uRsiLen : rsi4
+ar5_len = isUnivRsi ? uRsiLen : rsi5
+ar6_len = isUnivRsi ? uRsiLen : rsi6
+ar7_len = isUnivRsi ? uRsiLen : rsi7
+ar8_len = isUnivRsi ? uRsiLen : rsi8
+ar9_len = isUnivRsi ? uRsiLen : rsi9
+
+// Resolve active weights (0 if unchecked)
+isWeighted = weightMode == "HTF Weighted"
+w1 = inc1 ? (isWeighted ? w1_in : 1.0) : 0.0
+w2 = inc2 ? (isWeighted ? w2_in : 1.0) : 0.0
+w3 = inc3 ? (isWeighted ? w3_in : 1.0) : 0.0
+w4 = inc4 ? (isWeighted ? w4_in : 1.0) : 0.0
+w5 = inc5 ? (isWeighted ? w5_in : 1.0) : 0.0
+w6 = inc6 ? (isWeighted ? w6_in : 1.0) : 0.0
+w7 = inc7 ? (isWeighted ? w7_in : 1.0) : 0.0
+w8 = inc8 ? (isWeighted ? w8_in : 1.0) : 0.0
+w9 = inc9 ? (isWeighted ? w9_in : 1.0) : 0.0
+totalW = math.max(w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9, 0.0001)
+
+// ==========================================
+// 7. HELPER FUNCTIONS
+// ==========================================
+f_tfLabel(tf) =>
+    switch tf
+        "1"   => "M1"
+        "3"   => "M3"
+        "5"   => "M5"
+        "15"  => "M15"
+        "30"  => "M30"
+        "45"  => "M45"
+        "60"  => "H1"
+        "120" => "H2"
+        "180" => "H3"
+        "240" => "H4"
+        "D"   => "D"
+        "1D"  => "D"
+        "W"   => "W"
+        "1W"  => "W"
+        "M"   => "M"
+        "1M"  => "M"
+        => tf
+
+f_calcMetrics(c, e1, e2, r) =>
+    trendBull = c > e1 and e1 > e2
+    trendBear = c < e1 and e1 < e2
+    strengthRaw = trendBull ? 50.0 + ((r - 50.0) * 1.5) : trendBear ? 50.0 + ((50.0 - r) * 1.5) : 50.0
+    strength = math.max(0.0, math.min(100.0, strengthRaw))
+    dir = trendBull and strength >= bullStrongLevel ? 1 : trendBear and strength >= bullStrongLevel ? -1 : 0
+    [dir, strength]
+
+// Tuple-batched request.security() -> 2 calls per TF (18 total, well under the 40 limit)
+f_mtfDual(tf, eFast, eSlow, rLen) =>
+    // 1 single call for live developing bar
+    [cLive, e1Live, e2Live, rLive] = request.security(
+         syminfo.tickerid, tf,
+         [close, ta.ema(close, eFast), ta.ema(close, eSlow), ta.rsi(close, rLen)],
+         barmerge.gaps_off, barmerge.lookahead_off
+    )
+
+    // 1 single call for previous confirmed closed bar (zero-repaint lookback)
+    [cConf, e1Conf, e2Conf, rConf] = request.security(
+         syminfo.tickerid, tf,
+         [close[1], ta.ema(close, eFast)[1], ta.ema(close, eSlow)[1], ta.rsi(close, rLen)[1]],
+         barmerge.gaps_off, barmerge.lookahead_on
+    )
+
+    [dirLive, strLive] = f_calcMetrics(cLive, e1Live, e2Live, rLive)
+    [dirConf, strConf] = f_calcMetrics(cConf, e1Conf, e2Conf, rConf)
+
+    status = dirLive == 1 ? "BULL" : dirLive == -1 ? "BEAR" : "SIDE"
+    icon   = dirLive == 1 ? "🟢"   : dirLive == -1 ? "🔴"   : "🟡"
+    arrow  = dirLive == 1 and strLive >= 75 ? "↑↑↑" : dirLive == 1 ? "↑↑" : dirLive == -1 and strLive >= 75 ? "↓↓↓" : dirLive == -1 ? "↓↓" : "→"
+    spark  = dirLive == 1 and strLive >= 75 ? "▃▄▅▆█" : dirLive == 1 ? "▂▃▄▅▆" : dirLive == -1 and strLive >= 75 ? "█▆▅▄▃" : dirLive == -1 ? "▇▆▅▄▂" : "▅▅▅▅▅"
+
+    [status, icon, strLive, spark, arrow, dirLive, dirConf]
+
+// ==========================================
+// 8. FETCH DATA FOR ALL 9 TIMEFRAMES
+// ==========================================
+[s1, i1, p1, sp1, ar1, d1Live, d1Conf] = f_mtfDual(tf1, af1, as1, ar1_len)
+[s2, i2, p2, sp2, ar2, d2Live, d2Conf] = f_mtfDual(tf2, af2, as2, ar2_len)
+[s3, i3, p3, sp3, ar3, d3Live, d3Conf] = f_mtfDual(tf3, af3, as3, ar3_len)
+[s4, i4, p4, sp4, ar4, d4Live, d4Conf] = f_mtfDual(tf4, af4, as4, ar4_len)
+[s5, i5, p5, sp5, ar5, d5Live, d5Conf] = f_mtfDual(tf5, af5, as5, ar5_len)
+[s6, i6, p6, sp6, ar6, d6Live, d6Conf] = f_mtfDual(tf6, af6, as6, ar6_len)
+[s7, i7, p7, sp7, ar7, d7Live, d7Conf] = f_mtfDual(tf7, af7, as7, ar7_len)
+[s8, i8, p8, sp8, ar8, d8Live, d8Conf] = f_mtfDual(tf8, af8, as8, ar8_len)
+[s9, i9, p9, sp9, ar9, d9Live, d9Conf] = f_mtfDual(tf9, af9, as9, ar9_len)
+
+// ==========================================
+// 9. ALIGNMENT & WEIGHTING (CHECKED TFs ONLY)
+// ==========================================
+includedCount = (inc1 ? 1 : 0) + (inc2 ? 1 : 0) + (inc3 ? 1 : 0) + (inc4 ? 1 : 0) + (inc5 ? 1 : 0) + (inc6 ? 1 : 0) + (inc7 ? 1 : 0) + (inc8 ? 1 : 0) + (inc9 ? 1 : 0)
+
+bullCount = (inc1 and d1Live == 1 ? 1 : 0) + (inc2 and d2Live == 1 ? 1 : 0) + (inc3 and d3Live == 1 ? 1 : 0) + (inc4 and d4Live == 1 ? 1 : 0) + (inc5 and d5Live == 1 ? 1 : 0) + (inc6 and d6Live == 1 ? 1 : 0) + (inc7 and d7Live == 1 ? 1 : 0) + (inc8 and d8Live == 1 ? 1 : 0) + (inc9 and d9Live == 1 ? 1 : 0)
+bearCount = (inc1 and d1Live == -1 ? 1 : 0) + (inc2 and d2Live == -1 ? 1 : 0) + (inc3 and d3Live == -1 ? 1 : 0) + (inc4 and d4Live == -1 ? 1 : 0) + (inc5 and d5Live == -1 ? 1 : 0) + (inc6 and d6Live == -1 ? 1 : 0) + (inc7 and d7Live == -1 ? 1 : 0) + (inc8 and d8Live == -1 ? 1 : 0) + (inc9 and d9Live == -1 ? 1 : 0)
+sideCount = includedCount - bullCount - bearCount
+
+bullWLive = (d1Live == 1 ? w1 : 0) + (d2Live == 1 ? w2 : 0) + (d3Live == 1 ? w3 : 0) + (d4Live == 1 ? w4 : 0) + (d5Live == 1 ? w5 : 0) + (d6Live == 1 ? w6 : 0) + (d7Live == 1 ? w7 : 0) + (d8Live == 1 ? w8 : 0) + (d9Live == 1 ? w9 : 0)
+bearWLive = (d1Live == -1 ? w1 : 0) + (d2Live == -1 ? w2 : 0) + (d3Live == -1 ? w3 : 0) + (d4Live == -1 ? w4 : 0) + (d5Live == -1 ? w5 : 0) + (d6Live == -1 ? w6 : 0) + (d7Live == -1 ? w7 : 0) + (d8Live == -1 ? w8 : 0) + (d9Live == -1 ? w9 : 0)
+sideWLive = totalW - bullWLive - bearWLive
+
+bullPctLive = includedCount > 0 ? (bullWLive / totalW) * 100.0 : 0.0
+bearPctLive = includedCount > 0 ? (bearWLive / totalW) * 100.0 : 0.0
+sidePctLive = includedCount > 0 ? (sideWLive / totalW) * 100.0 : 0.0
+
+dominantDirLive = bullWLive > bearWLive and bullWLive > sideWLive ? 1 : bearWLive > bullWLive and bearWLive > sideWLive ? -1 : 0
+alignmentLive   = includedCount > 0 ? math.max(bullPctLive, math.max(bearPctLive, sidePctLive)) : 0.0
+avgPowerLive    = includedCount > 0 ? ((p1 * w1) + (p2 * w2) + (p3 * w3) + (p4 * w4) + (p5 * w5) + (p6 * w6) + (p7 * w7) + (p8 * w8) + (p9 * w9)) / totalW : 0.0
+
+overallText = includedCount == 0 ? "NONE" : (dominantDirLive == 1 and alignmentLive >= alignThreshold ? "BULLISH" : dominantDirLive == -1 and alignmentLive >= alignThreshold ? "BEARISH" : "MIXED")
+overallDirLive = overallText == "BULLISH" ? 1 : overallText == "BEARISH" ? -1 : 0
+
+starText = alignmentLive >= 85 ? "★★★★★" : alignmentLive >= 70 ? "★★★★☆" : alignmentLive >= 55 ? "★★★☆☆" : alignmentLive >= 40 ? "★★☆☆☆" : "★☆☆☆☆"
+
+// ==========================================
+// 10. CONFIRMED MTF OVERALL (ZERO-REPAINT LOOKBACK)
+// ==========================================
+bullWConf = (d1Conf == 1 ? w1 : 0) + (d2Conf == 1 ? w2 : 0) + (d3Conf == 1 ? w3 : 0) + (d4Conf == 1 ? w4 : 0) + (d5Conf == 1 ? w5 : 0) + (d6Conf == 1 ? w6 : 0) + (d7Conf == 1 ? w7 : 0) + (d8Conf == 1 ? w8 : 0) + (d9Conf == 1 ? w9 : 0)
+bearWConf = (d1Conf == -1 ? w1 : 0) + (d2Conf == -1 ? w2 : 0) + (d3Conf == -1 ? w3 : 0) + (d4Conf == -1 ? w4 : 0) + (d5Conf == -1 ? w5 : 0) + (d6Conf == -1 ? w6 : 0) + (d7Conf == -1 ? w7 : 0) + (d8Conf == -1 ? w8 : 0) + (d9Conf == -1 ? w9 : 0)
+sideWConf = totalW - bullWConf - bearWConf
+
+bullPctConf = includedCount > 0 ? (bullWConf / totalW) * 100.0 : 0.0
+bearPctConf = includedCount > 0 ? (bearWConf / totalW) * 100.0 : 0.0
+sidePctConf = includedCount > 0 ? (sideWConf / totalW) * 100.0 : 0.0
+
+dominantDirConf = bullWConf > bearWConf and bullWConf > sideWConf ? 1 : bearWConf > bullWConf and bearWConf > sideWConf ? -1 : 0
+alignmentConf   = includedCount > 0 ? math.max(bullPctConf, math.max(bearPctConf, sidePctConf)) : 0.0
+overallDirConf  = dominantDirConf == 1 and alignmentConf >= alignThreshold ? 1 : dominantDirConf == -1 and alignmentConf >= alignThreshold ? -1 : 0
+
+// ==========================================
+// 11. BACKGROUND REGIME SHADING
+// ==========================================
+// Current chart TF uses universal EMA/RSI settings
+curE1 = ta.ema(close, uEmaFast)
+curE2 = ta.ema(close, uEmaSlow)
+curR  = ta.rsi(close, uRsiLen)
+[curDirLive, _] = f_calcMetrics(close, curE1, curE2, curR)
+
+// Selected Timeframe regime (Option A: pulls from the 9 matrix rows with 0 extra requests)
+selDirLive = switch bgSelectedTF
+    "TF1 (M)"   => d1Live
+    "TF2 (W)"   => d2Live
+    "TF3 (D)"   => d3Live
+    "TF4 (H4)"  => d4Live
+    "TF5 (H1)"  => d5Live
+    "TF6 (M30)" => d6Live
+    "TF7 (M15)" => d7Live
+    "TF8 (M5)"  => d8Live
+    => d9Live
+
+selDirConf = switch bgSelectedTF
+    "TF1 (M)"   => d1Conf
+    "TF2 (W)"   => d2Conf
+    "TF3 (D)"   => d3Conf
+    "TF4 (H4)"  => d4Conf
+    "TF5 (H1)"  => d5Conf
+    "TF6 (M30)" => d6Conf
+    "TF7 (M15)" => d7Conf
+    "TF8 (M5)"  => d8Conf
+    => d9Conf
+
+// Past closed candles are strictly locked; only the single current forming candle updates live
+isCurrentFormingBar = barstate.islast and not barstate.isconfirmed
+mtfBgDir = isCurrentFormingBar ? overallDirLive : overallDirConf
+selBgDir = isCurrentFormingBar ? selDirLive : selDirConf
+curBgDir = curDirLive
+
+activeBgDir = bgSource == "Overall MTF" ? mtfBgDir : bgSource == "Selected Timeframe" ? selBgDir : curBgDir
+bgCol = showBG ? (activeBgDir == 1 ? bgBullCol : activeBgDir == -1 ? bgBearCol : bgSideCol) : na
+bgcolor(bgCol, title="Regime Background")
+
+// ==========================================
+// 12. DASHBOARD TABLE
+// ==========================================
+pos = switch panelPos
+    "Top Left"      => position.top_left
+    "Top Center"    => position.top_center
+    "Top Right"     => position.top_right
+    "Middle Left"   => position.middle_left
+    "Middle Center" => position.middle_center
+    "Middle Right"  => position.middle_right
+    "Bottom Left"   => position.bottom_left
+    "Bottom Center" => position.bottom_center
+    => position.bottom_right
+
+tSize = switch panelSizeStr
+    "Tiny"   => size.tiny
+    "Small"  => size.small
+    "Normal" => size.normal
+    => size.large
+
+var table panel = table.new(pos, 5, 12, border_width=1)
+
+f_row(row, tfName, icon, status, percent, spark, arrow, isIncluded) =>
+    bg = not isIncluded ? color.new(color.gray, 82) : (status == "BULL" ? color.new(color.green, 78) : status == "BEAR" ? color.new(color.red, 78) : color.new(color.orange, 78))
+    tCol = isIncluded ? color.white : color.new(color.gray, 25)
+    labelTf = isIncluded ? tfName : tfName + " (OFF)"
+    table.cell(panel, 0, row, labelTf, text_color=tCol, bgcolor=color.new(color.black, 0), text_size=tSize)
+    table.cell(panel, 1, row, icon, text_color=tCol, bgcolor=bg, text_size=tSize)
+    table.cell(panel, 2, row, status + " " + str.tostring(math.round(percent)) + "%", text_color=tCol, bgcolor=bg, text_size=tSize)
+    table.cell(panel, 3, row, spark, text_color=tCol, bgcolor=color.new(color.black, 0), text_size=tSize)
+    table.cell(panel, 4, row, arrow, text_color=tCol, bgcolor=bg, text_size=tSize)
+
+if barstate.islast and showPanel
+    table.cell(panel, 0, 0, "SOLSK", text_color=color.white, bgcolor=color.new(color.blue, 15), text_size=tSize)
+    table.cell(panel, 1, 0, "MTF", text_color=color.white, bgcolor=color.new(color.blue, 15), text_size=tSize)
+    table.cell(panel, 2, 0, "REGIME", text_color=color.white, bgcolor=color.new(color.blue, 15), text_size=tSize)
+    table.cell(panel, 3, 0, "FLOW", text_color=color.white, bgcolor=color.new(color.blue, 15), text_size=tSize)
+    table.cell(panel, 4, 0, "DIR", text_color=color.white, bgcolor=color.new(color.blue, 15), text_size=tSize)
+
+    f_row(1, f_tfLabel(tf1), i1, s1, p1, sp1, ar1, inc1)
+    f_row(2, f_tfLabel(tf2), i2, s2, p2, sp2, ar2, inc2)
+    f_row(3, f_tfLabel(tf3), i3, s3, p3, sp3, ar3, inc3)
+    f_row(4, f_tfLabel(tf4), i4, s4, p4, sp4, ar4, inc4)
+    f_row(5, f_tfLabel(tf5), i5, s5, p5, sp5, ar5, inc5)
+    f_row(6, f_tfLabel(tf6), i6, s6, p6, sp6, ar6, inc6)
+    f_row(7, f_tfLabel(tf7), i7, s7, p7, sp7, ar7, inc7)
+    f_row(8, f_tfLabel(tf8), i8, s8, p8, sp8, ar8, inc8)
+    f_row(9, f_tfLabel(tf9), i9, s9, p9, sp9, ar9, inc9)
+
+    overallBg = overallText == "BULLISH" ? color.new(color.green, 70) : overallText == "BEARISH" ? color.new(color.red, 70) : color.new(color.orange, 70)
+
+    table.cell(panel, 0, 10, "ALIGN", text_color=color.white, bgcolor=color.new(color.purple, 65), text_size=tSize)
+    table.cell(panel, 1, 10, str.tostring(math.round(alignmentLive)) + "%", text_color=color.white, bgcolor=color.new(color.purple, 65), text_size=tSize)
+    table.cell(panel, 2, 10, starText, text_color=color.white, bgcolor=color.new(color.purple, 65), text_size=tSize)
+    table.cell(panel, 3, 10, "AVG", text_color=color.white, bgcolor=color.new(color.purple, 65), text_size=tSize)
+    table.cell(panel, 4, 10, str.tostring(math.round(avgPowerLive)) + "%", text_color=color.white, bgcolor=color.new(color.purple, 65), text_size=tSize)
+
+    table.cell(panel, 0, 11, "OVERALL", text_color=color.white, bgcolor=overallBg, text_size=tSize)
+    table.cell(panel, 1, 11, overallText, text_color=color.white, bgcolor=overallBg, text_size=tSize)
+    table.cell(panel, 2, 11, "BU:" + str.tostring(bullCount), text_color=color.white, bgcolor=overallBg, text_size=tSize)
+    table.cell(panel, 3, 11, "SI:" + str.tostring(sideCount), text_color=color.white, bgcolor=overallBg, text_size=tSize)
+    table.cell(panel, 4, 11, "BE:" + str.tostring(bearCount), text_color=color.white, bgcolor=overallBg, text_size=tSize)
