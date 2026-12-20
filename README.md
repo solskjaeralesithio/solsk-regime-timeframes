@@ -58,4 +58,4 @@ This indicator is provided for educational and informational purposes only and d
 
 ## License & Attribution
 
-Licensed under the **MIT License**. If you share, modify, or build upon this script, please retain the original copyright notice and credit **Solsk (@Solsk)**.
+Licensed under the **MIT License**. If you share, modify, or build upon this script, please retain the original copyright notice and credit **Solsk (@solskjaeralesithio)**.
